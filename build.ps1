@@ -60,7 +60,7 @@ if ($Test) {
 }
 
 if ($Run) {
-    # The app was built above for $Architecture; a second build here would not know the platform.
+    # The app was built above for $Architecture, so winapp only deploys and launches it.
     & winapp run $project --arch $Architecture.ToLowerInvariant() -c $Configuration --no-build --no-restore --detach --json
     if ($LASTEXITCODE -ne 0) { throw "Packaged app activation failed ($LASTEXITCODE)." }
 }

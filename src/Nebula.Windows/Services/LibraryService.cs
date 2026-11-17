@@ -67,7 +67,11 @@ public sealed class LibraryService
         var path = Path.Combine(LibraryFolder(source), "library.json");
         if (!File.Exists(path)) return null;
         var library = JsonSerializer.Deserialize<Library>(await File.ReadAllTextAsync(path));
-        return library is null ? null : WithinLimit(library);
+        if (library is null) return null;
+        var capped = WithinLimit(library);
+        // The embedding index and visual groups read library.json themselves, so they see the cap too.
+        if (!ReferenceEquals(capped, library)) await WriteAtomicAsync(path, capped, CancellationToken.None);
+        return capped;
     }
 
     // A library saved before the limit existed can hold more photos than the renderer accepts.
