@@ -70,7 +70,13 @@ public sealed class LibraryService
         if (library is null) return null;
         var capped = WithinLimit(library);
         // The embedding index and visual groups read library.json themselves, so they see the cap too.
-        if (!ReferenceEquals(capped, library)) await WriteAtomicAsync(path, capped, CancellationToken.None);
+        // The capped copy in memory already keeps the renderer working, so a failed save only gets logged.
+        if (!ReferenceEquals(capped, library))
+        {
+            try { await WriteAtomicAsync(path, capped, CancellationToken.None); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            { Log($"Could not save the capped library: {error.Message}"); }
+        }
         return capped;
     }
 
