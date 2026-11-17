@@ -60,6 +60,7 @@ if ($Test) {
 }
 
 if ($Run) {
-    & winapp run $project --arch $Architecture.ToLowerInvariant() -c $Configuration --no-restore --detach --json
+    # The app was built above for $Architecture; a second build here would not know the platform.
+    & winapp run $project --arch $Architecture.ToLowerInvariant() -c $Configuration --no-build --no-restore --detach --json
     if ($LASTEXITCODE -ne 0) { throw "Packaged app activation failed ($LASTEXITCODE)." }
 }
