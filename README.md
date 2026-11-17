@@ -35,7 +35,9 @@ gathers them into 66 named categories. The map in the panel follows the camera a
 ## Features
 
 - **The whole collection at once.** The renderer is tested at 100,000 photos. Distant photos are dots and
-  colour mosaics; photos sharpen as you get closer; the photo you select loads at full resolution.
+  colour mosaics; photos sharpen as you get closer; the photo you select loads at full resolution. A
+  folder with more than 100,000 photos opens with the first 100,000, and Import details lists how many
+  were left out.
 - **Five arrangements.** Cloud, Similarity, Time, Colour and Grid. Photos glide between them.
 - **Search in plain words.** "A horse in the snow" finds horses in snow, not files named "horse". Without
   the AI model, search matches titles, artists and other metadata.

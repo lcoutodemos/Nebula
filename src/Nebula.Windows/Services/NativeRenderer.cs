@@ -206,9 +206,11 @@ public sealed partial class NativeRenderer : IDisposable
         finally { Marshal.Release(inspectable); }
     }
 
+    // -1 ignores the thread's COM error info: the renderer never sets it, so any message there is
+    // left over from an unrelated call ("ClassFactory cannot supply requested class" on an E_INVALIDARG).
     private static void Check(int result)
     {
-        if (result < 0) Marshal.ThrowExceptionForHR(result);
+        if (result < 0) Marshal.ThrowExceptionForHR(result, -1);
     }
 
     public unsafe void SetScene(IReadOnlyList<Photo> photos, Vector3[] positions)

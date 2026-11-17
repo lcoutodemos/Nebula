@@ -22,6 +22,9 @@ public sealed class LibraryService
 
     private static readonly Lock LogLock = new();
     private const long LogLimitBytes = 8 * 1024 * 1024;
+    /// The renderer's scene limit (MaxItems in src\Nebula.Render\RenderLimits.h). A larger scene is
+    /// rejected as a whole, so a library keeps its first photos up to this count.
+    public const int MaxPhotos = 100_000;
 
     /// Appends a line to application.log. Never throws: logging must not turn an error path into a
     /// second failure. When the log passes 8 MB it becomes application.old.log and a new one starts.
@@ -63,7 +66,23 @@ public sealed class LibraryService
         if (string.IsNullOrWhiteSpace(source)) return null;
         var path = Path.Combine(LibraryFolder(source), "library.json");
         if (!File.Exists(path)) return null;
-        return JsonSerializer.Deserialize<Library>(await File.ReadAllTextAsync(path));
+        var library = JsonSerializer.Deserialize<Library>(await File.ReadAllTextAsync(path));
+        return library is null ? null : WithinLimit(library);
+    }
+
+    // A library saved before the limit existed can hold more photos than the renderer accepts.
+    private static Library WithinLimit(Library library)
+    {
+        var over = library.Photos.Count - MaxPhotos;
+        if (over <= 0) return library;
+        Log($"{library.Source} has {library.Photos.Count:N0} images; showing the first {MaxPhotos:N0}.");
+        return library with
+        {
+            Photos = library.Photos.GetRange(0, MaxPhotos),
+            Skipped = library.Skipped + over,
+            // first, because Import details lists only the first 30 errors
+            Errors = [$"{over:N0} images over the {MaxPhotos:N0}-image limit were not added.", .. library.Errors]
+        };
     }
 
     public static string LibraryFolder(string source) => Path.Combine(DataRoot, "Libraries",
@@ -198,10 +217,10 @@ public sealed class LibraryService
             var photos = OrderedDistinct(results);
             var skipped = skippedCount + results.Count(p => p is not null) - photos.Count;
             errors.AddRange(errorsBag.Order(StringComparer.Ordinal));
-            var library = new Library(source, photos, skipped, errors);
+            var library = WithinLimit(new Library(source, photos, skipped, errors));
             await WriteAtomicAsync(cachePath, library, token);
             await WriteAtomicAsync(PreferencesPath, source, token);
-            Log($"Imported {photos.Count}/{files.Count} images from {source}; skipped {skipped}; {errors.Count} errors.");
+            Log($"Imported {library.Photos.Count}/{files.Count} images from {source}; skipped {library.Skipped}; {library.Errors.Count} errors.");
             return library;
         }, token);
 
